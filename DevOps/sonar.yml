@@ -1,0 +1,48 @@
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x'
+      addToPath: true
+
+  - task: JavaToolInstaller@0
+    inputs:
+      versionSpec: '17'
+      jdkArchitectureOption: 'x64'
+      jdkSourceOption: 'PreInstalled'
+
+  - script: |
+      npm install -g react-native-cli
+    displayName: 'Install React Native CLI'
+
+  - script: |
+      npm install --legacy-peer-deps
+    displayName: 'Run npm install'
+
+  - task: SonarQubePrepare@7
+    inputs:
+      SonarQube: 'Zumlo-sonarqube-connection'
+      scannerMode: 'cli'
+      configMode: 'manual'
+      cliProjectKey: '$(SONAR_PROJECT_KEY)'
+      cliSources: '.'
+      extraProperties: |
+        sonar.projectKey=$(SONAR_PROJECT_KEY)
+        sonar.organization=zumlo-team
+        sonar.projectName=ZumloMobile
+        sonar.projectVersion=1.0
+        sonar.sources=.
+        sonar.sourceEncoding=UTF-8
+
+  - task: SonarQubeAnalyze@7
+    inputs:
+      jdkversion: 'JAVA_HOME_17_X64'
+
+  - task: SonarQubePublish@7
+    inputs:
+      pollingTimeoutSec: '300'
